@@ -1,0 +1,37 @@
+method,parameters,mean_improvement_db,std_improvement_db
+NLMS,"{""nlms_order"": 32, ""nlms_mu"": 0.05}",7.616880422949691,3.526253117011048
+NLMS,"{""nlms_order"": 16, ""nlms_mu"": 0.05}",7.499910157284077,3.485008550668939
+NLMS,"{""nlms_order"": 8, ""nlms_mu"": 0.05}",7.007936152529798,3.5074803574800195
+STFT,"{""stft_window"": 1024, ""stft_alpha"": 2.0}",4.888673882422728,1.7111207694840889
+STFT,"{""stft_window"": 512, ""stft_alpha"": 2.0}",4.544473337351764,1.863406835971142
+STFT,"{""stft_window"": 256, ""stft_alpha"": 2.0}",4.241479913144137,1.9406127025014188
+STFT,"{""stft_window"": 1024, ""stft_alpha"": 1.5}",3.950961534876545,1.3567665461189
+STFT,"{""stft_window"": 512, ""stft_alpha"": 1.5}",3.6628759555824337,1.4702210222766845
+Wavelet,"{""wavelet"": ""db4"", ""wavelet_level"": 3, ""threshold_scale"": 1.2}",3.6625589425528244,2.5848819168499504
+Wavelet,"{""wavelet"": ""db4"", ""wavelet_level"": 5, ""threshold_scale"": 0.4}",3.5828614149782627,2.9049725697634887
+Wavelet,"{""wavelet"": ""db4"", ""wavelet_level"": 5, ""threshold_scale"": 0.8}",3.508686360082086,2.055951041985955
+Wavelet,"{""wavelet"": ""sym8"", ""wavelet_level"": 3, ""threshold_scale"": 1.2}",3.501354008527125,2.661147684762828
+Wavelet,"{""wavelet"": ""db8"", ""wavelet_level"": 3, ""threshold_scale"": 1.2}",3.49659972691106,2.6578706978047038
+Wavelet,"{""wavelet"": ""db4"", ""wavelet_level"": 3, ""threshold_scale"": 0.8}",3.4960747238484524,2.6748987029340294
+Wavelet,"{""wavelet"": ""db4"", ""wavelet_level"": 5, ""threshold_scale"": 1.2}",3.43862936812911,2.2052824109169955
+Wavelet,"{""wavelet"": ""sym8"", ""wavelet_level"": 5, ""threshold_scale"": 0.4}",3.4373684671494256,3.117187255147797
+NLMS,"{""nlms_order"": 32, ""nlms_mu"": 0.2}",3.4164839447177524,3.606048104470184
+STFT,"{""stft_window"": 256, ""stft_alpha"": 1.5}",3.409657150545568,1.517821500944333
+Wavelet,"{""wavelet"": ""db8"", ""wavelet_level"": 5, ""threshold_scale"": 0.4}",3.3960685481506734,3.067922910556209
+Wavelet,"{""wavelet"": ""sym8"", ""wavelet_level"": 3, ""threshold_scale"": 0.8}",3.3263338097414863,2.8107875340353594
+Wavelet,"{""wavelet"": ""db8"", ""wavelet_level"": 3, ""threshold_scale"": 0.8}",3.323974355205732,2.8099678787333966
+Wavelet,"{""wavelet"": ""sym8"", ""wavelet_level"": 5, ""threshold_scale"": 0.8}",3.247838993302926,2.082330381650456
+NLMS,"{""nlms_order"": 16, ""nlms_mu"": 0.2}",3.213183991619383,3.487463928925603
+Wavelet,"{""wavelet"": ""db8"", ""wavelet_level"": 5, ""threshold_scale"": 0.8}",3.1874913289247626,2.02362605659585
+Wavelet,"{""wavelet"": ""db4"", ""wavelet_level"": 3, ""threshold_scale"": 0.4}",3.185635859329535,2.897004181573407
+Wavelet,"{""wavelet"": ""sym8"", ""wavelet_level"": 5, ""threshold_scale"": 1.2}",3.1652844168674585,1.89012373928982
+Wavelet,"{""wavelet"": ""db8"", ""wavelet_level"": 5, ""threshold_scale"": 1.2}",3.0800499021469054,1.8453731578711543
+Wavelet,"{""wavelet"": ""sym8"", ""wavelet_level"": 3, ""threshold_scale"": 0.4}",3.064395729681926,3.0411620283069354
+Wavelet,"{""wavelet"": ""db8"", ""wavelet_level"": 3, ""threshold_scale"": 0.4}",3.0633455127929907,3.042024749531449
+STFT,"{""stft_window"": 1024, ""stft_alpha"": 1.0}",2.8080468020634473,0.9242263682931063
+NLMS,"{""nlms_order"": 8, ""nlms_mu"": 0.2}",2.647722194644762,3.4296932143781698
+STFT,"{""stft_window"": 512, ""stft_alpha"": 1.0}",2.5984021063451412,0.9973405269410037
+STFT,"{""stft_window"": 256, ""stft_alpha"": 1.0}",2.413432732279656,1.0215839003677607
+NLMS,"{""nlms_order"": 32, ""nlms_mu"": 0.5}",0.24142547854053062,2.9191971821985847
+NLMS,"{""nlms_order"": 16, ""nlms_mu"": 0.5}",0.07634411434124846,2.8643131718592527
+NLMS,"{""nlms_order"": 8, ""nlms_mu"": 0.5}",-0.41799862639893764,2.800219224942667

@@ -13,27 +13,27 @@
 
 ## Selected processing parameters
 
-- wavelet: db8
-- wavelet_level: 5
-- threshold_scale: 0.8
-- stft_window: 512
-- stft_alpha: 1.5
+- wavelet: db4
+- wavelet_level: 3
+- threshold_scale: 1.2
+- stft_window: 1024
+- stft_alpha: 2.0
 - nlms_order: 32
-- nlms_mu: 0.2
+- nlms_mu: 0.05
 
 ## Monte Carlo simulation
 
 - Noise types: 5
 - SNR levels: 6
-- Trials per condition: 3
-- Noise realizations: 90
+- Trials per condition: 30
+- Noise realizations: 900
 
 ## Mean SNR improvement by method
 
-- NLMS: -0.621 dB
+- NLMS: 3.152 dB
 - Noisy: 0.000 dB
-- STFT: 3.219 dB
-- Wavelet: 1.855 dB
+- STFT: 4.521 dB
+- Wavelet: 1.646 dB
 
 ## Experimental limitations
 
