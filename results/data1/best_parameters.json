@@ -1,0 +1,11 @@
+{
+  "win_s": 0.08,
+  "overlap": 0.75,
+  "stat": "max",
+  "preproc": "none",
+  "k_high": 10.0,
+  "k_low": 2.0,
+  "min_dur": 0.15,
+  "max_gap": 0.1,
+  "noise_q": 0.3
+}

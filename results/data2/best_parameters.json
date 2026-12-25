@@ -1,0 +1,9 @@
+{
+    "wavelet": "db8",
+    "wavelet_level": 5,
+    "threshold_scale": 0.8,
+    "stft_window": 512,
+    "stft_alpha": 1.5,
+    "nlms_order": 32,
+    "nlms_mu": 0.2
+}

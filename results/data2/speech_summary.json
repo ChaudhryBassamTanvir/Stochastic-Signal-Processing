@@ -1,0 +1,10 @@
+{
+    "sampling_rate_hz": 16000,
+    "duration_s": 22.784,
+    "voiced_percent": 44.068541300527244,
+    "unvoiced_percent": 24.736379613356764,
+    "silence_percent": 31.195079086115996,
+    "mean_pitch_hz": 109.3860258312442,
+    "std_pitch_hz": 43.57490566049473,
+    "rms": 0.09979228276769282
+}

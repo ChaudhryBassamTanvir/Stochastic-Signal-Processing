@@ -1,13 +1,16 @@
+
 """
 Spectrogram, noise-floor estimation and detection statistics.
 
-Pipeline used by the call detector
-    1. power spectrogram S(f, t)                         (Hann window, 75 % overlap)
-    2. robust noise floor N(f) per frequency bin         (low quantile over time)
-    3. "whitened" spectrogram W = S / N                  (about 1, i.e. 0 dB, for noise)
-    4. band statistic D(t) over the call band            (mean, max or top-k of W)
-    5. robust z-score of D(t)                            (median / MAD), thresholded later
+Pipeline:
+    1. Power spectrogram using a Hann window.
+    2. Robust frequency-dependent noise-floor estimation.
+    3. Spectral whitening.
+    4. Band-specific detection statistic.
+    5. Background-based robust normalization.
+    6. Automatic frequency-band estimation.
 """
+
 from __future__ import annotations
 
 from dataclasses import dataclass
@@ -19,88 +22,308 @@ from scipy import signal
 @dataclass
 class Features:
     """Time-frequency representation of one recording."""
-    f: np.ndarray          # (F,) frequency axis in Hz
-    t: np.ndarray          # (T,) frame-centre times in s
-    S: np.ndarray          # (F, T) power spectral density
-    N: np.ndarray          # (F,) noise-floor estimate
-    W: np.ndarray          # (F, T) whitened power (about 1 for noise only)
-    hop: float             # frame hop in s
+
+    f: np.ndarray
+    t: np.ndarray
+    S: np.ndarray
+    N: np.ndarray
+    W: np.ndarray
+    hop: float
     fs: int
     nperseg: int
 
 
 def nperseg_from_seconds(win_s: float, fs: int) -> int:
-    """Window length in samples (power of two) for a window of about `win_s` seconds."""
-    return int(2 ** np.round(np.log2(max(win_s * fs, 16))))
+    """Convert window duration to a power-of-two sample length."""
+
+    return int(
+        2 ** np.round(np.log2(max(win_s * fs, 16)))
+    )
 
 
 def spectrogram_power(x, fs, nperseg, overlap=0.75):
-    noverlap = int(nperseg * overlap)
-    f, t, S = signal.spectrogram(x, fs=fs, window="hann", nperseg=nperseg,
-                                 noverlap=noverlap, detrend=False,
-                                 scaling="density", mode="psd")
-    return f, t, S, (nperseg - noverlap) / fs
+    """Compute the power spectral density spectrogram."""
+
+    x = np.asarray(x, dtype=float)
+
+    if len(x) < 2:
+        raise ValueError("Audio signal is too short.")
+
+    nperseg = min(nperseg, len(x))
+    noverlap = min(int(nperseg * overlap), nperseg - 1)
+
+    f, t, S = signal.spectrogram(
+        x,
+        fs=fs,
+        window="hann",
+        nperseg=nperseg,
+        noverlap=noverlap,
+        detrend=False,
+        scaling="density",
+        mode="psd",
+    )
+
+    hop = (nperseg - noverlap) / fs
+
+    return f, t, S, hop
 
 
 def noise_floor(S: np.ndarray, q: float = 0.3) -> np.ndarray:
-    """Noise power per bin.  For noise-only frames the power is exponentially
-    distributed, whose q-quantile is -ln(1-q) times the mean; calls occupy only a
-    minority of frames, so a low quantile is a robust estimate of the noise mean."""
-    return np.quantile(S, q, axis=1) / (-np.log1p(-q)) + 1e-20
+    """Estimate frequency-dependent background noise power."""
+
+    q = float(np.clip(q, 0.01, 0.49))
+
+    N = np.quantile(S, q, axis=1)
+    N = N / (-np.log1p(-q))
+
+    floor = max(float(np.max(S)) * 1e-12, 1e-20)
+
+    return np.maximum(N, floor)
 
 
-def compute_features(x, fs, win_s=0.04, overlap=0.75, noise_q=0.3,
-                     preproc="none") -> Features:
-    """preproc: 'none' or 'specsub' (spectral subtraction of the noise floor)."""
-    nperseg = nperseg_from_seconds(win_s, fs)
-    f, t, S, hop = spectrogram_power(x - np.mean(x), fs, nperseg, overlap)
+def compute_features(
+    x,
+    fs,
+    win_s=0.04,
+    overlap=0.75,
+    noise_q=0.3,
+    preproc="none",
+) -> Features:
+    """Compute spectrogram and noise-whitened features."""
+
+    x = np.asarray(x, dtype=float)
+    x = x - np.mean(x)
+
+    nperseg = min(
+        nperseg_from_seconds(win_s, fs),
+        len(x),
+    )
+
+    f, t, S, hop = spectrogram_power(
+        x, fs, nperseg, overlap
+    )
+
     N = noise_floor(S, noise_q)
-    Sc = np.maximum(S - N[:, None], 0.1 * S) if preproc == "specsub" else S
-    return Features(f=f, t=t, S=S, N=N, W=Sc / N[:, None], hop=hop, fs=fs, nperseg=nperseg)
 
+    if preproc == "specsub":
+        Sc = np.maximum(
+            S - N[:, None],
+            0.1 * S,
+        )
 
-def band_statistic(W, f, band, stat="mean", topk_frac=0.1) -> np.ndarray:
-    """Detection statistic D(t) in dB over the call band.
-    mean : average whitened power (energy detector)
-    max  : strongest bin (good for narrow-band tonal calls)
-    topk : average of the strongest `topk_frac` of the bins."""
-    Wb = W[(f >= band[0]) & (f <= band[1])]
-    if stat == "mean":
-        D = Wb.mean(axis=0)
-    elif stat == "max":
-        D = Wb.max(axis=0)
-    elif stat == "topk":
-        k = max(1, int(np.ceil(topk_frac * Wb.shape[0])))
-        D = np.partition(Wb, -k, axis=0)[-k:].mean(axis=0)
+    elif preproc == "none":
+        Sc = S
+
     else:
-        raise ValueError(f"unknown statistic {stat!r}")
-    return 10 * np.log10(D + 1e-12)
+        raise ValueError(
+            f"Unknown preprocessing method: {preproc}"
+        )
+
+    W = Sc / N[:, None]
+
+    return Features(
+        f=f,
+        t=t,
+        S=S,
+        N=N,
+        W=W,
+        hop=hop,
+        fs=fs,
+        nperseg=nperseg,
+    )
 
 
-def robust_z(D: np.ndarray, floor_db: float = 0.5) -> np.ndarray:
-    """Robust standardisation: (D - median) / (1.4826 MAD), MAD floored at `floor_db`."""
-    m = np.median(D)
-    s = max(1.4826 * np.median(np.abs(D - m)), floor_db)
-    return (D - m) / s
+def band_statistic(
+    W,
+    f,
+    band,
+    stat="mean",
+    topk_frac=0.1,
+) -> np.ndarray:
+    """Compute the detection statistic in the selected band."""
+
+    mask = (f >= band[0]) & (f <= band[1])
+
+    if not np.any(mask):
+        raise ValueError(
+            f"No frequency bins inside band {band}"
+        )
+
+    Wb = W[mask]
+
+    if stat == "mean":
+
+        D = Wb.mean(axis=0)
+
+    elif stat == "max":
+
+        D = Wb.max(axis=0)
+
+    elif stat == "topk":
+
+        k = max(
+            1,
+            int(np.ceil(topk_frac * Wb.shape[0])),
+        )
+
+        k = min(k, Wb.shape[0])
+
+        D = np.partition(
+            Wb, -k, axis=0
+        )[-k:].mean(axis=0)
+
+    else:
+
+        raise ValueError(
+            f"Unknown detection statistic: {stat}"
+        )
+
+    return 10 * np.log10(
+        np.maximum(D, 1e-12)
+    )
 
 
-def auto_band(feat: Features, fmin: float = 20.0, drop_db: float = 12.0,
-              min_excess_db: float = 3.0, pad: float = 0.15):
-    """Find the frequency band where the calls live: the contiguous region around
-    the strongest bin whose 95th-percentile whitened power is within `drop_db` of
-    the maximum (and at least `min_excess_db` above the noise)."""
-    Wdb = 10 * np.log10(feat.W + 1e-12)
-    score = np.percentile(Wdb, 95, axis=1)
-    score = np.convolve(score, np.ones(5) / 5, mode="same")
-    score = np.where(feat.f >= fmin, score, -np.inf)
+def robust_z(
+    D: np.ndarray,
+    floor_db: float = 0.5,
+    background_q: float = 0.35,
+) -> np.ndarray:
+    """
+    Background-based robust standardization.
+
+    Estimate the background location and scale from
+    lower-energy frames rather than the complete recording.
+
+    This reduces contamination of background statistics
+    when vocal activity occupies a substantial duration.
+
+    The resulting score is a robust detection statistic,
+    not a calibrated Gaussian probability.
+    """
+
+    D = np.asarray(D, dtype=float)
+
+    valid = D[np.isfinite(D)]
+
+    if valid.size == 0:
+        return np.zeros_like(D)
+
+    background_q = float(
+        np.clip(background_q, 0.1, 0.5)
+    )
+
+    cutoff = np.quantile(
+        valid, background_q
+    )
+
+    background = valid[valid <= cutoff]
+
+    if background.size < 10:
+        background = valid
+
+    m = np.median(background)
+
+    mad = np.median(
+        np.abs(background - m)
+    )
+
+    s = max(
+        1.4826 * mad,
+        floor_db,
+    )
+
+    z = (D - m) / s
+
+    return np.nan_to_num(
+        z,
+        nan=0.0,
+        posinf=0.0,
+        neginf=0.0,
+    )
+
+
+def auto_band(
+    feat: Features,
+    fmin: float = 20.0,
+    drop_db: float = 12.0,
+    min_excess_db: float = 3.0,
+    pad: float = 0.15,
+):
+    """
+    Estimate the dominant vocal frequency band using
+    spectral contrast and absolute spectral power.
+    """
+
+    Wdb = 10 * np.log10(
+        np.maximum(feat.W, 1e-12)
+    )
+
+    contrast = np.percentile(
+        Wdb, 95, axis=1
+    )
+
+    power = np.percentile(
+        feat.S, 95, axis=1
+    )
+
+    power_db = 10 * np.log10(
+        np.maximum(power, 1e-20)
+    )
+
+    power_db -= np.max(power_db)
+
+    # Suppress bins with negligible absolute energy.
+    score = contrast + 0.25 * power_db
+
+    # Smooth neighbouring frequency bins.
+    kernel = np.ones(5) / 5
+
+    score = np.convolve(
+        score, kernel, mode="same"
+    )
+
+    score = np.where(
+        feat.f >= fmin,
+        score,
+        -np.inf,
+    )
+
     k = int(np.argmax(score))
-    thr = max(min_excess_db, score[k] - drop_db)
+
+    threshold = max(
+        min_excess_db,
+        score[k] - drop_db,
+    )
+
     lo = hi = k
-    while lo > 0 and score[lo - 1] >= thr:
+
+    while lo > 0 and score[lo - 1] >= threshold:
         lo -= 1
-    while hi < len(score) - 1 and score[hi + 1] >= thr:
+
+    while (
+        hi < len(score) - 1
+        and score[hi + 1] >= threshold
+    ):
         hi += 1
+
     df = feat.f[1] - feat.f[0]
-    f_lo, f_hi = feat.f[lo], feat.f[hi]
-    width = max(f_hi - f_lo, 4 * df)
-    return (float(max(fmin, f_lo - pad * width)), float(min(feat.f[-1], f_hi + pad * width)))
+
+    f_lo = feat.f[lo]
+    f_hi = feat.f[hi]
+
+    width = max(
+        f_hi - f_lo,
+        4 * df,
+    )
+
+    lower = max(
+        fmin,
+        f_lo - pad * width,
+    )
+
+    upper = min(
+        feat.f[-1],
+        f_hi + pad * width,
+    )
+
+    return float(lower), float(upper)
